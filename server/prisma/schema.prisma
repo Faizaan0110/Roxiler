@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+  OWNER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  address      String
+  role         Role     @default(USER)
+
+  // If role = OWNER, they "own" exactly one store via storeId
+  storeId      String?  @unique
+  store        Store?   @relation(fields: [storeId], references: [id])
+
+  ratings      Rating[]
+  createdAt    DateTime @default(now())
+  // ✅ default allows adding column to existing tables without forcing a reset
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  @@index([role])
+}
+
+model Store {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  address   String
+
+  owner     User?
+  ratings   Rating[]
+  createdAt DateTime @default(now())
+  // ✅ default allows adding column to existing tables without forcing a reset
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  userId    String
+  storeId   String
+  rating    Int
+  user      User     @relation(fields: [userId], references: [id])
+  store     Store    @relation(fields: [storeId], references: [id])
+  createdAt DateTime @default(now())
+  // ✅ default allows adding column to existing tables without forcing a reset
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([userId, storeId])
+  @@index([storeId])
+  @@index([userId])
+}
+
